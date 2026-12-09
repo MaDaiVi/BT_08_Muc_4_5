@@ -1,0 +1,258 @@
+
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{layouts/layout}">
+
+<head>
+<title>Trang chủ</title>
+</head>
+
+<body>
+	<main layout:fragment="content">
+
+		<div class="text-center mb-4">
+			<h2>Chào mừng đến với cửa hàng</h2>
+			<p class="text-muted">Khám phá các sản phẩm công nghệ của chúng
+				tôi</p>
+		</div>
+
+		<div class="row mb-4">
+			<div class="col-md-5">
+				<label for="keyword" class="form-label"> Tìm kiếm sản phẩm </label>
+				<div class="input-group">
+					<input type="text" id="keyword" class="form-control"
+						placeholder="Nhập tên sản phẩm...">
+					<button id="btnSearch" class="btn btn-primary">Tìm kiếm</button>
+					<button id="btnReset" class="btn btn-secondary">Đặt lại</button>
+				</div>
+			</div>
+
+			<div class="col-md-4">
+				<label for="categoryFilter" class="form-label"> Lọc theo
+					danh mục </label> <select id="categoryFilter" class="form-select">
+					<option value="">-- Tất cả danh mục --</option>
+				</select>
+			</div>
+		</div>
+
+		<div id="loadingMessage" class="text-center">Đang tải sản
+			phẩm...</div>
+
+		<div id="productList" class="row g-4"></div>
+
+	</main>
+
+	<th:block layout:fragment="script">
+		<script>
+    const graphqlUrl = '/graphql';
+    const productImageUrl = '/uploads/products/';
+
+    function callGraphQL(query, variables = {}) {
+        return $.ajax({
+            url: graphqlUrl,
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                query: query,
+                variables: variables
+            })
+        });
+    }
+
+    // Tải danh mục
+    function loadCategories() {
+        const query = `
+            query {
+                categories {
+                    categoryId
+                    categoryName
+                }
+            }
+        `;
+
+        callGraphQL(query)
+            .done(function(response) {
+                if (response.errors) {
+                    console.error(response.errors);
+                    return;
+                }
+
+                const categories = response.data.categories;
+                const select = $('#categoryFilter');
+
+                select.find('option:not(:first)').remove();
+
+                categories.forEach(function(category) {
+                    select.append(`
+                        <option value="${category.categoryId}">
+                            ${category.categoryName}
+                        </option>
+                    `);
+                });
+            })
+            .fail(function(error) {
+                console.error('Lỗi tải danh mục:', error);
+            });
+    }
+
+	function loadProducts(categoryId = '', keyword = '') {
+	    $('#loadingMessage').show().text('Đang tải sản phẩm...');
+	    $('#productList').empty();
+	
+	    let query;
+	    let variables = {};
+	
+	    if (categoryId !== '') {
+	        query = `
+	            query($categoryId: ID!) {
+	                productsByCategory(categoryId: $categoryId) {
+	                    id
+	                    name
+	                    price
+	                    quantity
+	                    images {
+	                        imageUrl
+	                        primary
+	                    }
+	                }
+	            }
+	        `;
+	        variables.categoryId = categoryId;
+	    } else if (keyword.trim() !== '') {
+	        query = `
+	            query($keyword: String!) {
+	                searchProducts(keyword: $keyword) {
+	                    id
+	                    name
+	                    price
+	                    quantity
+	                    images {
+	                        imageUrl
+	                        primary
+	                    }
+	                }
+	            }
+	        `;
+	        variables.keyword = keyword.trim();
+	    } else {
+	        query = `
+	            query {
+	                productsByPriceAsc {
+	                    id
+	                    name
+	                    price
+	                    quantity
+	                    images {
+	                        imageUrl
+	                        primary
+	                    }
+	                }
+	            }
+	        `;
+	    }
+	
+	    callGraphQL(query, variables)
+	        .done(function(response) {
+	            $('#loadingMessage').hide();
+	
+	            if (response.errors) {
+	                console.error(response.errors);
+	                $('#productList').html(
+	                    '<div class="alert alert-danger">Không thể tải sản phẩm!</div>'
+	                );
+	                return;
+	            }
+	
+	            let products;
+	
+	            if (categoryId !== '') {
+	                products = response.data.productsByCategory;
+	            } else if (keyword.trim() !== '') {
+	                products = response.data.searchProducts;
+	            } else {
+	                products = response.data.productsByPriceAsc;
+	            }
+	
+	            if (products.length === 0) {
+	                $('#productList').html(
+	                    '<div class="col-12 text-center">Không tìm thấy sản phẩm.</div>'
+	                );
+	                return;
+	            }
+	
+	            products.forEach(function(product) {
+	                const primaryImage = product.images.find(
+	                    image => image.primary === true
+	                ) || product.images[0];
+	
+	                const imageHtml = primaryImage
+	                    ? `<img src="${productImageUrl + primaryImage.imageUrl}"
+	                            class="card-img-top"
+	                            style="height: 200px; object-fit: contain;"
+	                            alt="${product.name}">`
+	                    : `<div class="text-center p-5 bg-light">
+	                            Chưa có hình ảnh
+	                       </div>`;
+	
+	                const price = new Intl.NumberFormat('vi-VN', {
+	                    style: 'currency',
+	                    currency: 'VND'
+	                }).format(product.price);
+	
+	                $('#productList').append(`
+	                    <div class="col-md-4 col-lg-3">
+	                        <div class="card h-100 shadow-sm">
+	                            ${imageHtml}
+	                            <div class="card-body">
+	                                <h5 class="card-title">${product.name}</h5>
+	                                <p class="text-danger fw-bold">${price}</p>
+	                                <p class="text-muted">
+	                                    Số lượng: ${product.quantity}
+	                                </p>
+	                            </div>
+	                        </div>
+	                    </div>
+	                `);
+	            });
+	        })
+	        .fail(function(error) {
+	            $('#loadingMessage').hide();
+	            console.error('Lỗi GraphQL:', error);
+	            $('#productList').html(
+	                '<div class="alert alert-danger">Có lỗi xảy ra khi tải sản phẩm!</div>'
+	            );
+	        });
+	}
+
+    $(document).ready(function() {
+    	loadCategories();
+    	loadProducts();
+
+    	$('#categoryFilter').change(function() {
+    	    $('#keyword').val('');
+    	    loadProducts($(this).val(), '');
+    	});
+
+    	$('#btnSearch').click(function() {
+    	    $('#categoryFilter').val('');
+    	    loadProducts('', $('#keyword').val());
+    	});
+
+    	$('#keyword').keypress(function(event) {
+    	    if (event.which === 13) {
+    	        $('#btnSearch').click();
+    	    }
+    	});
+
+    	$('#btnReset').click(function() {
+    	    $('#keyword').val('');
+    	    $('#categoryFilter').val('');
+    	    loadProducts('', '');
+    	});
+    });
+</script>
+	</th:block>
+
+</body>
+</html>

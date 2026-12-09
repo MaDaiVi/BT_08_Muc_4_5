@@ -1,0 +1,301 @@
+
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{layouts/layout}">
+
+<head>
+<title>GraphQL Products</title>
+</head>
+
+<body>
+	<main layout:fragment="content">
+		<h2 class="mb-4">Quản lý sản phẩm bằng GraphQL AJAX</h2>
+
+		<div class="card p-3">
+			<h5>Danh sách sản phẩm</h5>
+
+			<div class="input-group mb-3">
+				<input type="text" id="keyword" class="form-control"
+					placeholder="Nhập tên sản phẩm cần tìm...">
+
+				<button id="btnSearch" class="btn btn-success">Tìm kiếm</button>
+
+				<button id="btnReset" class="btn btn-secondary">Làm mới</button>
+			</div>
+			<div class="mb-3">
+				<label for="categoryFilter" class="form-label"> Lọc theo
+					danh mục: </label> <select id="categoryFilter" class="form-select">
+					<option value="">-- Tất cả danh mục --</option>
+				</select>
+			</div>
+
+			<button id="btnLoadProducts" class="btn btn-primary mb-3">
+				Tải sản phẩm bằng GraphQL</button>
+
+			<div id="productList">
+				<p>Nhấn nút để tải danh sách sản phẩm.</p>
+			</div>
+
+			<!-- Thông tin phân trang -->
+			<div class="d-flex justify-content-between align-items-center mt-3">
+				<div id="paginationInfo" class="text-muted">Chưa có dữ liệu</div>
+
+				<div class="btn-group">
+					<button id="btnPrevious" class="btn btn-outline-primary" disabled>
+						Trang trước</button>
+
+					<button id="btnNext" class="btn btn-outline-primary" disabled>
+						Trang sau</button>
+				</div>
+			</div>
+		</div>
+	</main>
+	<th:block layout:fragment="script">
+		<script>
+        $(document).ready(function () {
+        	
+        	let currentPage = 0;
+        	const pageSize = 5;
+        	let currentKeyword = '';
+        	
+        	function loadCategories() {
+
+        	    const query = `
+        	        query {
+        	            categories {
+        	                categoryId
+        	                categoryName
+        	            }
+        	        }
+        	    `;
+
+        	    $.ajax({
+        	        url: '/graphql',
+        	        method: 'POST',
+        	        contentType: 'application/json',
+        	        data: JSON.stringify({
+        	            query: query
+        	        }),
+
+        	        success: function (response) {
+
+        	            if (response.errors) {
+        	                console.error(response.errors);
+        	                return;
+        	            }
+
+        	            const categories = response.data.categories;
+
+        	            let html = '<option value="">-- Tất cả danh mục --</option>';
+
+        	            categories.forEach(function (category) {
+        	                html += `
+        	                    <option value="${category.categoryId}">
+        	                        ${category.categoryName}
+        	                    </option>
+        	                `;
+        	            });
+
+        	            $('#categoryFilter').html(html);
+        	        },
+
+        	        error: function (xhr) {
+        	            console.error(xhr.responseText);
+        	        }
+        	    });
+        	}
+
+        	function loadProducts(keyword = '', page = 0) {
+        	    const categoryId = $('#categoryFilter').val();
+
+        	    currentPage = page;
+        	    currentKeyword = keyword;
+
+        	    let query;
+        	    let variables = {
+        	        page: currentPage,
+        	        size: pageSize
+        	    };
+
+        	    if (categoryId !== '') {
+        	        query = `
+        	            query($categoryId: ID!, $page: Int!, $size: Int!) {
+        	                productsByCategoryPage(
+        	                    categoryId: $categoryId,
+        	                    page: $page,
+        	                    size: $size
+        	                ) {
+        	                    content {
+        	                        id
+        	                        name
+        	                        price
+        	                        quantity
+        	                        categoryId
+        	                    }
+        	                    totalPages
+        	                    totalElements
+        	                    number
+        	                    size
+        	                }
+        	            }
+        	        `;
+
+        	        variables.categoryId = categoryId;
+
+        	    } else {
+        	        query = `
+        	            query($keyword: String, $page: Int!, $size: Int!) {
+        	                productsPage(
+        	                    keyword: $keyword,
+        	                    page: $page,
+        	                    size: $size
+        	                ) {
+        	                    content {
+        	                        id
+        	                        name
+        	                        price
+        	                        quantity
+        	                        categoryId
+        	                    }
+        	                    totalPages
+        	                    totalElements
+        	                    number
+        	                    size
+        	                }
+        	            }
+        	        `;
+
+        	        variables.keyword = keyword;
+        	    }
+
+        	    $.ajax({
+        	        url: '/graphql',
+        	        method: 'POST',
+        	        contentType: 'application/json',
+        	        data: JSON.stringify({
+        	            query: query,
+        	            variables: variables
+        	        }),
+
+        	        success: function (response) {
+        	            if (response.errors) {
+        	                console.error(response.errors);
+
+        	                $('#productList').html(
+        	                    '<div class="alert alert-danger">Lỗi GraphQL!</div>'
+        	                );
+
+        	                return;
+        	            }
+
+        	            const pageData = categoryId !== ''
+        	                ? response.data.productsByCategoryPage
+        	                : response.data.productsPage;
+
+        	            const products = pageData.content;
+
+        	            if (products.length === 0) {
+        	                $('#productList').html(
+        	                    '<p>Không tìm thấy sản phẩm.</p>'
+        	                );
+        	            } else {
+        	                let html = `
+        	                    <table class="table table-bordered table-striped">
+        	                        <thead>
+        	                            <tr>
+        	                                <th>ID</th>
+        	                                <th>Tên sản phẩm</th>
+        	                                <th>Giá</th>
+        	                                <th>Số lượng</th>
+        	                                <th>Category ID</th>
+        	                            </tr>
+        	                        </thead>
+        	                        <tbody>
+        	                `;
+
+        	                products.forEach(function (product) {
+        	                    html += `
+        	                        <tr>
+        	                            <td>${product.id}</td>
+        	                            <td>${product.name}</td>
+        	                            <td>${Number(product.price).toLocaleString('vi-VN')} VNĐ</td>
+        	                            <td>${product.quantity}</td>
+        	                            <td>${product.categoryId ?? ''}</td>
+        	                        </tr>
+        	                    `;
+        	                });
+
+        	                html += `
+        	                        </tbody>
+        	                    </table>
+        	                `;
+
+        	                $('#productList').html(html);
+        	            }
+
+        	            // Cập nhật thông tin phân trang
+        	            $('#paginationInfo').text(
+        	                `Trang ${pageData.number + 1}/${pageData.totalPages} - Tổng ${pageData.totalElements} sản phẩm`
+        	            );
+
+        	            // Trạng thái nút chuyển trang
+        	            $('#btnPrevious').prop('disabled', pageData.number <= 0);
+
+        	            $('#btnNext').prop(
+        	                'disabled',
+        	                pageData.number >= pageData.totalPages - 1
+        	            );
+        	        },
+
+        	        error: function (xhr) {
+        	            console.error(xhr.responseText);
+
+        	            $('#productList').html(
+        	                '<div class="alert alert-danger">Không thể kết nối GraphQL Server!</div>'
+        	            );
+        	        }
+        	    });
+        	}
+
+            $('#btnLoadProducts').click(function () {
+                loadProducts('', 0);
+            });
+
+            $('#btnSearch').click(function () {
+                const keyword = $('#keyword').val().trim();
+                loadProducts(keyword, 0);
+            });
+
+            $('#keyword').keypress(function (event) {
+                if (event.which === 13) {
+                    $('#btnSearch').click();
+                }
+            });
+
+            $('#btnReset').click(function () {
+                $('#keyword').val('');
+                $('#categoryFilter').val('');
+                loadProducts('', 0);
+            });
+            
+            $('#categoryFilter').change(function () {
+                loadProducts('', 0);
+            });
+            
+            $('#btnPrevious').click(function () {
+                if (currentPage > 0) {
+                    loadProducts(currentKeyword, currentPage - 1);
+                }
+            });
+
+            $('#btnNext').click(function () {
+                loadProducts(currentKeyword, currentPage + 1);
+            });
+            loadCategories();
+
+        });
+    </script>
+	</th:block>
+</body>
+</html>

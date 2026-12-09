@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{layouts/layout}">
+
+<head>
+<title th:text="${formTitle}">Category</title>
+</head>
+
+<body>
+
+	<section layout:fragment="content">
+
+		<!-- TITLE -->
+		<h2 th:text="${formTitle}">Category</h2>
+
+		<!-- SUCCESS MESSAGE -->
+		<div th:if="${success}" class="alert alert-success"
+			th:text="${success}"></div>
+
+		<!-- ERROR MESSAGE -->
+		<div th:if="${error}" class="alert alert-danger" th:text="${error}">
+		</div>
+
+		<!-- CATEGORY FORM -->
+		<form method="post" enctype="multipart/form-data"
+			th:object="${category}"
+			th:action="${category.categoryId == null}
+              ? @{/categories/create}
+              : @{/categories/edit/{id}(id=${category.categoryId})}">
+
+			<input type="hidden" th:field="*{categoryId}">
+
+			<!-- CATEGORY NAME -->
+			<div class="mb-3">
+
+				<label class="form-label"> Tên danh mục </label> <input type="text"
+					class="form-control" th:field="*{categoryName}"
+					placeholder="Nhập tên danh mục...">
+
+			</div>
+
+			<!-- CURRENT IMAGE -->
+			<div class="mb-4"
+				th:if="${category.icon != null
+                     and !category.icon.isBlank()}">
+
+				<label class="form-label fw-bold"> Hình ảnh hiện tại </label>
+
+				<div>
+					<img th:src="@{'/uploads/categories/' + ${category.icon}}"
+						th:alt="${category.categoryName}"
+						style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px;">
+				</div>
+
+			</div>
+
+			<!-- UPLOAD IMAGE -->
+			<div class="mb-3">
+
+				<label class="form-label fw-bold"> Chọn hình ảnh danh mục </label> <input
+					type="file" class="form-control" name="imageFile"
+					accept="image/png,image/jpeg,image/gif">
+
+				<div class="form-text">Chỉ chấp nhận ảnh PNG, JPG, JPEG hoặc
+					GIF. Có thể bỏ trống nếu không muốn thay đổi ảnh hiện tại.</div>
+
+			</div>
+
+			<!-- BUTTONS -->
+			<button type="submit" class="btn btn-primary">💾 Lưu</button>
+
+			<a th:href="@{/categories}" class="btn btn-secondary"> Quay lại </a>
+
+		</form>
+
+	</section>
+
+</body>
+</html>

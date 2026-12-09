@@ -1,0 +1,765 @@
+
+<!DOCTYPE html>
+<html lang="vi"
+    xmlns:th="http://www.thymeleaf.org"
+    xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layouts/layout}">
+
+<head>
+    <title>Category AJAX</title>
+</head>
+
+<body>
+
+<section layout:fragment="content">
+
+    <!-- TITLE -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Danh sách danh mục - AJAX</h2>
+
+        <a class="btn btn-secondary" th:href="@{/categories}">
+            CRUD Category thông thường
+        </a>
+    </div>
+
+    <!-- ACTION -->
+    <div class="mb-3">
+        <button class="btn btn-success" type="button"
+                data-bs-toggle="modal"
+                data-bs-target="#addCategoryModal">
+            + Thêm danh mục AJAX
+        </button>
+    </div>
+    <!-- SEARCH -->
+	<div class="row mb-3">
+    	<div class="col-md-6">
+        	<div class="input-group">
+            	<input type="text"
+                   id="keyword"
+                   class="form-control"
+                   placeholder="Nhập tên danh mục cần tìm...">
+
+            	<button type="button"
+                    	id="btnSearch"
+                    	class="btn btn-primary">
+                	Tìm kiếm
+            	</button>
+
+            	<button type="button"
+                    	id="btnResetSearch"
+                    	class="btn btn-secondary">
+                	Làm mới
+            	</button>
+        	</div>
+    	</div>
+	</div>
+    <!-- LOADING -->
+    <div id="loadingMessage" class="alert alert-info">
+        Đang tải danh sách danh mục...
+    </div>
+
+    <!-- ERROR -->
+    <div id="errorMessage" class="alert alert-danger"
+         style="display: none;">
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Hình ảnh</th>
+                    <th>Tên danh mục</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody id="categoryTableBody">
+            </tbody>
+        </table>
+    </div>
+
+    <!-- EMPTY -->
+    <div id="emptyMessage" class="alert alert-warning"
+         style="display: none;">
+        Không tìm thấy danh mục.
+    </div>
+    
+    <!-- PAGINATION -->
+	<div class="d-flex justify-content-between align-items-center mt-3">
+    	<div id="paginationInfo" class="text-muted">
+        	Đang tải dữ liệu...
+    	</div>
+
+    	<nav>
+        	<ul class="pagination mb-0" id="pagination">
+        	</ul>
+    	</nav>
+	</div>
+
+    <!-- ================================= -->
+    <!-- MODAL THÊM CATEGORY -->
+    <!-- ================================= -->
+
+    <div class="modal fade" id="addCategoryModal" tabindex="-1"
+         aria-labelledby="addCategoryModalLabel" aria-hidden="true">
+
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <form id="addCategoryForm" enctype="multipart/form-data">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="addCategoryModalLabel">
+                            Thêm danh mục mới
+                        </h5>
+
+                        <button type="button" class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close">
+                        </button>
+                    </div>
+
+                    <div class="modal-body">
+
+                        <div class="mb-3">
+                            <label for="newCategoryName" class="form-label">
+                                Tên danh mục
+                            </label>
+
+                            <input type="text" class="form-control"
+                                   id="newCategoryName"
+                                   name="categoryName"
+                                   placeholder="Nhập tên danh mục"
+                                   required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="newCategoryIcon" class="form-label">
+                                Hình ảnh
+                            </label>
+
+                            <input type="file" class="form-control"
+                                   id="newCategoryIcon"
+                                   name="icon"
+                                   accept="image/png,image/jpeg,image/gif">
+                        </div>
+
+                        <div id="addCategoryError"
+                             class="alert alert-danger d-none">
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button" class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+                            Đóng
+                        </button>
+
+                        <button type="submit" class="btn btn-primary"
+                                id="btnSaveCategory">
+                            Lưu danh mục
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+
+    <div class="modal fade" id="editCategoryModal" tabindex="-1"
+         aria-labelledby="editCategoryModalLabel" aria-hidden="true">
+
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <form id="editCategoryForm" enctype="multipart/form-data">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="editCategoryModalLabel">
+                            Chỉnh sửa danh mục
+                        </h5>
+
+                        <button type="button" class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close">
+                        </button>
+                    </div>
+
+                    <div class="modal-body">
+
+                        <!-- Category ID -->
+                        <input type="hidden" id="editCategoryId"
+                               name="categoryId">
+
+                        <!-- Category Name -->
+                        <div class="mb-3">
+                            <label for="editCategoryName" class="form-label">
+                                Tên danh mục
+                            </label>
+
+                            <input type="text" class="form-control"
+                                   id="editCategoryName"
+                                   name="categoryName"
+                                   placeholder="Nhập tên danh mục"
+                                   required>
+                        </div>
+
+                        <!-- Current Image -->
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Hình ảnh hiện tại
+                            </label>
+
+                            <div>
+                                <img id="currentCategoryImage"
+                                     src=""
+                                     alt="Category Image"
+                                     style="width: 100px;
+                                            height: 100px;
+                                            object-fit: cover;
+                                            border-radius: 8px;
+                                            display: none;">
+                            </div>
+                        </div>
+
+                        <!-- New Image -->
+                        <div class="mb-3">
+                            <label for="editCategoryIcon" class="form-label">
+                                Chọn hình ảnh mới
+                            </label>
+
+                            <input type="file" class="form-control"
+                                   id="editCategoryIcon"
+                                   name="icon"
+                                   accept="image/png,image/jpeg,image/gif">
+                        </div>
+
+                        <div id="editCategoryError"
+                             class="alert alert-danger d-none">
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button" class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+                            Đóng
+                        </button>
+
+                        <button type="submit" class="btn btn-primary"
+                                id="btnUpdateCategory">
+                            Lưu thay đổi
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+</section>
+
+
+<th:block layout:fragment="script">
+
+<script th:inline="javascript">
+
+    const categoryApiUrl = /*[[@{/api/category}]]*/ '/api/category';
+    const categoryImageUrl = /*[[@{/uploads/categories/}]]*/ '/uploads/categories/';
+    
+    let currentPage = 0;
+    let pageSize = 5;
+    let currentKeyword = '';
+
+
+
+    function loadCategories() {
+        $('#loadingMessage').show();
+        $('#errorMessage').hide();
+        $('#emptyMessage').hide();
+        $('#categoryTableBody').empty();
+
+        $.ajax({
+            url: categoryApiUrl + '/search',
+            type: 'GET',
+            data: {
+                name: currentKeyword,
+                page: currentPage,
+                size: pageSize
+            },
+            dataType: 'json',
+
+            success: function(response) {
+                $('#loadingMessage').hide();
+
+                if (!response.status) {
+                    $('#errorMessage')
+                        .text(response.message || 'Không thể tải danh sách danh mục.')
+                        .show();
+                    return;
+                }
+
+                const pageData = response.body;
+                const categories = pageData.content || [];
+
+                if (categories.length === 0) {
+                    $('#emptyMessage').show();
+                }
+
+                categories.forEach(function(category) {
+                    const row = $('<tr>');
+
+                    $('<td>')
+                        .text(category.categoryId)
+                        .appendTo(row);
+
+                    const imageCell = $('<td>');
+
+                    if (category.icon) {
+                        $('<img>')
+                            .attr('src', categoryImageUrl + encodeURIComponent(category.icon))
+                            .attr('alt', category.categoryName)
+                            .css({
+                                width: '70px',
+                                height: '70px',
+                                objectFit: 'cover',
+                                borderRadius: '8px'
+                            })
+                            .appendTo(imageCell);
+                    } else {
+                        imageCell.text('Chưa có ảnh');
+                    }
+
+                    row.append(imageCell);
+
+                    $('<td>')
+                        .text(category.categoryName)
+                        .appendTo(row);
+
+                    const actionCell = $('<td>');
+                    const buttonGroup = $('<div>')
+                        .addClass('d-flex gap-2 align-items-center');
+
+                    $('<button>')
+                        .addClass('btn btn-warning btn-sm')
+                        .text('Sửa')
+                        .attr('type', 'button')
+                        .on('click', function() {
+                            editCategory(category.categoryId);
+                        })
+                        .appendTo(buttonGroup);
+
+                    $('<button>')
+                        .addClass('btn btn-danger btn-sm')
+                        .text('Xóa')
+                        .attr('type', 'button')
+                        .on('click', function() {
+                            deleteCategory(
+                                category.categoryId,
+                                category.categoryName
+                            );
+                        })
+                        .appendTo(buttonGroup);
+
+                    actionCell.append(buttonGroup);
+                    row.append(actionCell);
+
+                    $('#categoryTableBody').append(row);
+                });
+
+                renderPagination(pageData);
+            },
+
+            error: function(xhr) {
+                $('#loadingMessage').hide();
+
+                $('#errorMessage')
+                    .text('Lỗi tải danh sách Category. HTTP ' + xhr.status)
+                    .show();
+
+                console.error(xhr.responseText);
+            }
+        });
+    }
+    function renderPagination(pageData) {
+        const totalPages = pageData.totalPages;
+        const totalElements = pageData.totalElements;
+        const current = pageData.number;
+
+        $('#pagination').empty();
+
+        $('#paginationInfo').text(
+            'Tổng cộng: ' + totalElements + ' danh mục'
+        );
+
+        if (totalPages <= 1) {
+            return;
+        }
+
+        const previousButton = $('<li>')
+            .addClass('page-item')
+            .toggleClass('disabled', current === 0);
+
+        $('<button>')
+            .addClass('page-link')
+            .text('Trước')
+            .attr('type', 'button')
+            .on('click', function() {
+                if (current > 0) {
+                    currentPage = current - 1;
+                    loadCategories();
+                }
+            })
+            .appendTo(previousButton);
+
+        $('#pagination').append(previousButton);
+
+        for (let i = 0; i < totalPages; i++) {
+            const pageButton = $('<li>')
+                .addClass('page-item')
+                .toggleClass('active', i === current);
+
+            $('<button>')
+                .addClass('page-link')
+                .text(i + 1)
+                .attr('type', 'button')
+                .on('click', function() {
+                    currentPage = i;
+                    loadCategories();
+                })
+                .appendTo(pageButton);
+
+            $('#pagination').append(pageButton);
+        }
+
+        const nextButton = $('<li>')
+            .addClass('page-item')
+            .toggleClass('disabled', current >= totalPages - 1);
+
+        $('<button>')
+            .addClass('page-link')
+            .text('Sau')
+            .attr('type', 'button')
+            .on('click', function() {
+                if (current < totalPages - 1) {
+                    currentPage = current + 1;
+                    loadCategories();
+                }
+            })
+            .appendTo(nextButton);
+
+        $('#pagination').append(nextButton);
+    }
+
+
+    function deleteCategory(categoryId, categoryName) {
+
+        if (!confirm('Bạn có chắc chắn muốn xóa danh mục "'
+                + categoryName + '" không?')) {
+
+            return;
+        }
+
+        $.ajax({
+
+            url: categoryApiUrl + '/deleteCategory',
+
+            type: 'DELETE',
+
+            data: {
+                categoryId: categoryId
+            },
+
+            dataType: 'json',
+
+            success: function(response) {
+
+                if (response.status) {
+
+                    alert(response.message || 'Xóa danh mục thành công!');
+
+                    loadCategories();
+
+                } else {
+
+                    alert(response.message || 'Không thể xóa danh mục.');
+                }
+            },
+
+            error: function(xhr) {
+
+                let message = 'Có lỗi xảy ra khi xóa danh mục.';
+
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    message = xhr.responseJSON.message;
+                }
+
+                alert(message);
+            }
+
+        });
+    }
+
+
+    function editCategory(categoryId) {
+
+        $.ajax({
+
+            url: categoryApiUrl + '/getCategory',
+
+            type: 'POST',
+
+            data: {
+                id: categoryId
+            },
+
+            dataType: 'json',
+
+            success: function(response) {
+
+                if (!response.status || !response.body) {
+
+                    alert(response.message || 'Không tìm thấy danh mục.');
+
+                    return;
+                }
+
+                const category = response.body;
+
+                $('#editCategoryId').val(category.categoryId);
+
+                $('#editCategoryName').val(category.categoryName);
+
+                if (category.icon) {
+
+                    $('#currentCategoryImage')
+                        .attr('src', categoryImageUrl
+                            + encodeURIComponent(category.icon))
+                        .show();
+
+                } else {
+
+                    $('#currentCategoryImage').hide();
+                }
+
+                $('#editCategoryIcon').val('');
+
+                $('#editCategoryError')
+                    .addClass('d-none')
+                    .text('');
+
+                const modalElement = document.getElementById('editCategoryModal');
+
+                const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+                modal.show();
+
+            },
+
+            error: function(xhr) {
+
+                let message = 'Không thể lấy thông tin danh mục.';
+
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    message = xhr.responseJSON.message;
+                }
+
+                alert(message);
+            }
+
+        });
+    }
+
+    $(document).ready(function() {
+        loadCategories();
+        
+        $('#btnSearch').on('click', function() {
+            currentKeyword = $('#keyword').val().trim();
+            currentPage = 0;
+            loadCategories();
+        });
+
+        $('#keyword').on('keypress', function(event) {
+            if (event.which === 13) {
+                event.preventDefault();
+                $('#btnSearch').click();
+            }
+        });
+
+        $('#btnResetSearch').on('click', function() {
+            $('#keyword').val('');
+            currentKeyword = '';
+            currentPage = 0;
+            loadCategories();
+        });
+
+        $('#addCategoryForm').on('submit', function(e) {
+
+            e.preventDefault();
+
+            const formData = new FormData(this);
+
+            const submitButton = $('#btnSaveCategory');
+
+            const errorBox = $('#addCategoryError');
+
+            errorBox.addClass('d-none').text('');
+
+            submitButton.prop('disabled', true)
+                        .text('Đang thêm...');
+
+
+            $.ajax({
+
+                url: categoryApiUrl + '/addCategory',
+
+                type: 'POST',
+
+                data: formData,
+
+                processData: false,
+
+                contentType: false,
+
+                dataType: 'json',
+
+                success: function(response) {
+
+                    if (response.status) {
+
+                        alert(response.message || 'Thêm danh mục thành công!');
+
+                        const modalElement = document.getElementById('addCategoryModal');
+
+                        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+                        modal.hide();
+
+                        $('#addCategoryForm')[0].reset();
+
+                        loadCategories();
+
+                    } else {
+
+                        errorBox
+                            .text(response.message || 'Không thể thêm danh mục.')
+                            .removeClass('d-none');
+                    }
+                },
+
+                error: function(xhr) {
+
+                    let message = 'Có lỗi xảy ra khi thêm danh mục.';
+
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        message = xhr.responseJSON.message;
+                    }
+
+                    errorBox.text(message).removeClass('d-none');
+                },
+
+                complete: function() {
+
+                    submitButton.prop('disabled', false)
+                                .text('Lưu danh mục');
+                }
+
+            });
+
+        });
+
+        $('#editCategoryForm').on('submit', function(e) {
+
+            e.preventDefault();
+
+            const formData = new FormData(this);
+
+            const submitButton = $('#btnUpdateCategory');
+
+            const errorBox = $('#editCategoryError');
+
+            errorBox.addClass('d-none').text('');
+
+            submitButton.prop('disabled', true)
+                        .text('Đang cập nhật...');
+
+
+            $.ajax({
+
+                url: categoryApiUrl + '/updateCategory',
+
+                type: 'PUT',
+
+                data: formData,
+
+                processData: false,
+
+                contentType: false,
+
+                dataType: 'json',
+
+                success: function(response) {
+
+                    if (response.status) {
+
+                        alert(response.message || 'Cập nhật danh mục thành công!');
+
+                        const modalElement = document.getElementById('editCategoryModal');
+
+                        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+                        modal.hide();
+
+                        $('#editCategoryForm')[0].reset();
+
+                        $('#currentCategoryImage').hide();
+
+                        loadCategories();
+
+                    } else {
+
+                        errorBox
+                            .text(response.message || 'Không thể cập nhật danh mục.')
+                            .removeClass('d-none');
+                    }
+                },
+
+                error: function(xhr) {
+
+                    let message = 'Có lỗi xảy ra khi cập nhật danh mục.';
+
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        message = xhr.responseJSON.message;
+                    }
+
+                    errorBox.text(message).removeClass('d-none');
+                },
+
+                complete: function() {
+
+                    submitButton.prop('disabled', false)
+                                .text('Lưu thay đổi');
+                }
+
+            });
+
+        });
+
+    });
+
+</script>
+
+</th:block>
+
+</body>
+</html>

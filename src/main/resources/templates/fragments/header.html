@@ -1,0 +1,33 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+	<header th:fragment="header">
+		<nav class="navbar navbar-dark bg-dark">
+			<div class="container">
+
+				<a class="navbar-brand" th:href="@{/}"> Product Management </a>
+
+				<div class="d-flex gap-2 flex-wrap">
+
+					<!-- Trang chủ -->
+					<a class="btn btn-outline-light" th:href="@{/}"> Home </a>
+
+					<!-- CRUD thông thường -->
+					<a class="btn btn-outline-light" th:href="@{/products}">
+						Products </a> <a class="btn btn-outline-light"
+						th:href="@{/categories}"> Categories </a>
+
+					<!-- CRUD bằng AJAX -->
+					<a class="btn btn-outline-info" th:href="@{/products/ajax}">
+						Products AJAX </a> <a class="btn btn-outline-info"
+						th:href="@{/categories/ajax}"> Categories AJAX </a>
+
+				</div>
+			</div>
+		</nav>
+	</header>
+
+</body>
+</html>

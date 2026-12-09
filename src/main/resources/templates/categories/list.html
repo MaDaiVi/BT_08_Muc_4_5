@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorate="~{layouts/layout}">
+
+<head>
+<title>Danh sách danh mục</title>
+</head>
+
+<body>
+
+	<section layout:fragment="content">
+
+		<!-- TITLE -->
+		<div class="d-flex justify-content-between align-items-center mb-3">
+			<h2>Danh sách danh mục</h2>
+
+			<a class="btn btn-primary" th:href="@{/categories/create}"> +
+				Thêm danh mục </a>
+		</div>
+
+		<!-- SUCCESS / ERROR -->
+		<div class="alert alert-success" th:if="${success}"
+			th:text="${success}"></div>
+
+		<div class="alert alert-danger" th:if="${error}" th:text="${error}">
+		</div>
+
+		<!-- SEARCH -->
+		<form class="row mt-3 mb-3" method="get" th:action="@{/categories}">
+
+			<div class="col-md-6">
+				<input type="text" class="form-control" name="keyword"
+					th:value="${keyword}" placeholder="Nhập tên danh mục...">
+			</div>
+
+			<div class="col-md-2">
+				<select class="form-select" name="size">
+					<option value="5" th:selected="${size == 5}">5</option>
+
+					<option value="10" th:selected="${size == 10}">10</option>
+
+					<option value="20" th:selected="${size == 20}">20</option>
+				</select>
+			</div>
+
+			<div class="col-md-2">
+				<button class="btn btn-success" type="submit">Tìm kiếm</button>
+			</div>
+		</form>
+
+		<!-- TABLE -->
+		<div class="table-responsive">
+
+			<table class="table table-bordered table-hover">
+
+				<thead class="table-dark">
+					<tr>
+						<th>ID</th>
+						<th>Hình ảnh</th>
+						<th>Tên danh mục</th>
+						<th>Thao tác</th>
+					</tr>
+				</thead>
+
+				<tbody>
+
+					<tr th:each="category : ${categories.content}">
+
+						<td th:text="${category.categoryId}"></td>
+
+						<!-- CATEGORY IMAGE -->
+						<td><img
+							th:if="${category.icon != null
+                                      and !category.icon.isBlank()}"
+							th:src="@{'/uploads/categories/' + ${category.icon}}"
+							th:alt="${category.categoryName}"
+							style="width: 70px; height: 70px; object-fit: cover; border-radius: 8px;">
+
+							<span
+							th:if="${category.icon == null
+                                      or category.icon.isBlank()}">
+								Chưa có ảnh </span></td>
+
+						<td th:text="${category.categoryName}"></td>
+
+						<!-- ACTIONS -->
+						<td><a class="btn btn-warning btn-sm"
+							th:href="@{/categories/edit/{id}(id=${category.categoryId})}">
+								Sửa </a> <a class="btn btn-danger btn-sm"
+							th:href="@{/categories/delete/{id}(id=${category.categoryId})}"
+							onclick="return confirm('Bạn có chắc muốn xóa danh mục này?')">
+								Xóa </a></td>
+
+					</tr>
+
+				</tbody>
+
+			</table>
+
+		</div>
+
+		<!-- EMPTY -->
+		<div class="alert alert-warning"
+			th:if="${categories.totalElements == 0}">Không tìm thấy danh
+			mục.</div>
+
+		<!-- PAGINATION -->
+		<nav th:if="${categories.totalPages > 1}">
+
+			<ul class="pagination">
+
+				<!-- PREVIOUS -->
+				<li class="page-item"
+					th:classappend="${categories.first} ? 'disabled'"><a
+					class="page-link"
+					th:href="@{/categories(
+                       page=${categories.number - 1},
+                       size=${size},
+                       keyword=${keyword}
+                   )}">
+						Previous </a></li>
+
+				<!-- PAGE NUMBER -->
+				<li class="page-item"
+					th:each="i : ${#numbers.sequence(
+                    0,
+                    categories.totalPages - 1
+                )}"
+					th:classappend="${i == categories.number} ? 'active'"><a
+					class="page-link" th:text="${i + 1}"
+					th:href="@{/categories(
+                       page=${i},
+                       size=${size},
+                       keyword=${keyword}
+                   )}">
+				</a></li>
+
+				<!-- NEXT -->
+				<li class="page-item"
+					th:classappend="${categories.last} ? 'disabled'"><a
+					class="page-link"
+					th:href="@{/categories(
+                       page=${categories.number + 1},
+                       size=${size},
+                       keyword=${keyword}
+                   )}">
+						Next </a></li>
+
+			</ul>
+
+		</nav>
+
+	</section>
+
+</body>
+</html>
